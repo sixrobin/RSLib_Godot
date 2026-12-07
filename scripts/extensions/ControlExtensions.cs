@@ -28,17 +28,6 @@ namespace RSLib.GE
         }
         
         /// <summary>
-        /// Resets all navigation neighbors.
-        /// </summary>
-        public static void ResetNavigation(this Control control)
-        {
-            control.FocusNeighborLeft = SELF_NODE_PATH;
-            control.FocusNeighborRight = SELF_NODE_PATH;
-            control.FocusNeighborTop = SELF_NODE_PATH;
-            control.FocusNeighborBottom = SELF_NODE_PATH;
-        }
-	
-        /// <summary>
         /// Sets right navigation neighbor.
         /// </summary>
         public static void SetFocusRight(this Control control, Node target)
