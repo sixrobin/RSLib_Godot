@@ -19,7 +19,7 @@ func  _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	timer += _delta * speed;
+	timer += _delta * speed
 
 	var wave: float = sin(timer) * amplitude
 	var target_position: Vector2 = Vector2(moved_node.position.x, init_y + wave)

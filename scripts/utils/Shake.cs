@@ -17,6 +17,6 @@ public partial class Shake : Node2D
         base._Process(delta);
 
         Position = Helpers.RandomVector2() * GD.Randf() * _maxDistance * _intensity;
-        Skew = Mathf.DegToRad(GD.Randf() * _maxSkew) * _intensity;
+        Skew = Mathf.DegToRad(GD.Randf() * _maxSkew) * _intensity; // TODO: Allow both signs for skew.
     }
 }
