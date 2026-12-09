@@ -1,5 +1,4 @@
 using Godot;
-using RSLib.GE;
 
 public partial class FloatingNode2D : Node2D
 {
@@ -28,6 +27,7 @@ public partial class FloatingNode2D : Node2D
         _timer += (float)delta * _speed;
 
         float wave = Mathf.Sin(_timer) * _amplitude;
-        _movedNode.CallDeferred(Node2D.MethodName.SetPosition, _movedNode.Position.WithY(_initY + wave));
+        Vector2 targetPosition = new Vector2(_movedNode.Position.X, _initY + wave);
+        _movedNode.CallDeferred(Node2D.MethodName.SetPosition, targetPosition);
     }
 }
