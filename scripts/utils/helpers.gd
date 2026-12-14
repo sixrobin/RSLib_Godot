@@ -23,7 +23,7 @@ static func random_color(_random_alpha: bool = false) -> Color:
 	return Color(randf(), randf(), randf(), randf() if _random_alpha else 1.0)
 
 
-static func format_byte_size(_bytes: int, _decimals: int) -> String:
+static func format_byte_size(_bytes: int, _decimals: int = 2) -> String:
 	var suffixes: Array[String] = ['bytes', 'KB', 'MB', 'GB', 'TB', 'PB']
 	var counter: int = 0
 	var number: float = _bytes
