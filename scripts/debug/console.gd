@@ -99,6 +99,5 @@ func error(_text) -> void:
 	printerr(_text)
 	push_error(_text)
 	
-	# TODO: && Debugger.Instance.DebugMode
-	if !canvas_layer.visible:
+	if !canvas_layer.visible && Debugger.instance.debug_mode:
 		toggle_visible()

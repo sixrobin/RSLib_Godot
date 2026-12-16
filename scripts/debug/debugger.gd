@@ -2,32 +2,26 @@ class_name Debugger
 extends Node
 
 
-#private class Command
-#{
-	#public Command(Key key, Action action)
-	#{
-		#Key = key;
-		#Action = action;
-	#}
-	#
-	#public Key Key { get; }
-	#public Action Action { get; }
-	#public bool Ctrl { get; init; }
-	#public bool Alt { get; init; }
-	#public bool Shift { get; init; }
-#
-	#public bool AreSecondaryKeysPressed()
-	#{
-		#if (Ctrl && !Input.IsPhysicalKeyPressed(Key.Ctrl))
-			#return false;
-		#if (Alt && !Input.IsPhysicalKeyPressed(Key.Alt))
-			#return false;
-		#if (Shift && !Input.IsPhysicalKeyPressed(Key.Shift))
-			#return false;
-#
-		#return true;
-	#}
-#}
+class Command:
+	func _init(_key: Key, _action: Callable) -> void:
+		key = _key
+		action = _action
+	
+	var key: Key
+	var action: Callable
+	var ctrl: bool
+	var alt: bool
+	var shift: bool
+	
+	func are_secondary_keys_pressed() -> bool:
+		if ctrl && !Input.is_physical_key_pressed(Key.KEY_CTRL):
+			return false
+		if alt && !Input.is_physical_key_pressed(Key.KEY_ALT):
+			return false
+		if shift && !Input.is_physical_key_pressed(Key.KEY_SHIFT):
+			return false
+		
+		return true
 
 
 const DEBUG_TOGGLE_KEY: Key = Key.KEY_F12
@@ -35,18 +29,17 @@ const MONITORING_LOG_INTERVAL: float = 30
 
 var debug_mode: bool = true
 
-#public static Debugger Instance { get; private set; }
-#
-#public static Console Console { get; private set; }
-#public static ValuesShow ValuesShow { get; private set; }
-#public static Drawer Drawer { get; private set; }
-#public static CommandPanel CommandPanel { get; private set; }
-#
-#private readonly List<Command> _commands = new();
-#private readonly Dictionary<Key, bool> _keysJustPressed = new();
-#
-#private double _monitoringLogTimer;
-#private int _monitoringLogCounter;
+static var instance: Debugger
+static var console: Console
+static var values_show: ValuesShow
+# TODO: static var drawer: Drawer
+static var command_panel: CommandPanel
+
+var commands: Array[Command] = []
+var keys_just_pressed: Dictionary[Key, bool] = {}
+
+var monitoring_log_timer: float
+var monitoring_log_counter: int
 
 
 func _init(_debug_on: bool = true) -> void:
@@ -55,43 +48,39 @@ func _init(_debug_on: bool = true) -> void:
 
 
 func init() -> void:
-	#if (Instance != null)
-	#{
-		#GD.PushError($"An instance of {nameof(Debugger)} already exists, which should never happen in application flow.");
-		#QueueFree();
-		#return;
-	#}
-	#
-	#Instance = this;
-#
-	#Console = new Console();
-	#AddChild(Console);
-	#Console.Init();
-#
-	#ValuesShow = new ValuesShow();
-	#AddChild(ValuesShow);
-	#ValuesShow.Init();
-#
+	if instance != null:
+		push_error('An instance of Debugger already exists, which should never happen in application flow.')
+		queue_free()
+		return
+	
+	instance = self
+	
+	console = Console.new()
+	add_child(console)
+	console.init()
+	
+	values_show = ValuesShow.new()
+	add_child(values_show)
+	values_show.init()
+	
 	#Drawer = new Drawer();
 	#AddChild(Drawer);
 	#Drawer.Init();
-	#
-	#CommandPanel = new CommandPanel();
-	#AddChild(CommandPanel);
-	#CommandPanel.Init();
-#
-	#_commands.Add(new Command(DEBUG_TOGGLE_KEY, ToggleDebugMode)
-	#{
-		#Ctrl = true,
-		#Shift = true,
-	#});
-	#
-	#_commands.Add(new Command(Key.F, ToggleScreenMode));
-	#_commands.Add(new Command(Key.F1, () => ValuesShow.ToggleVisible()));
+	
+	command_panel = CommandPanel.new()
+	add_child(command_panel)
+	command_panel.init()
+	
+	var toggle_debug_mode_command: Command = Command.new(DEBUG_TOGGLE_KEY, toggle_debug_mode)
+	toggle_debug_mode_command.ctrl = true
+	toggle_debug_mode_command.shift = true
+	commands.append(toggle_debug_mode_command)
+	
+	commands.append(Command.new(Key.KEY_F, toggle_screen_mode))
+	commands.append(Command.new(Key.KEY_F1, values_show.toggle_visible))
 	#_commands.Add(new Command(Key.F2, () => Drawer.ToggleVisible()));
-	#_commands.Add(new Command(Key.F3, () => CommandPanel.ToggleVisible()));
-	#_commands.Add(new Command(Key.F4, () => Console.ToggleVisible()));
-	pass
+	commands.append(Command.new(Key.KEY_F3, command_panel.toggle_visible))
+	commands.append(Command.new(Key.KEY_F4, console.toggle_visible))
 
 
 func toggle_debug_mode() -> void:
@@ -99,57 +88,46 @@ func toggle_debug_mode() -> void:
 
 
 func toggle_screen_mode() -> void:
-	#DisplayServer.WindowSetMode(DisplayServer.WindowGetMode() == DisplayServer.WindowMode.ExclusiveFullscreen
-								#? DisplayServer.WindowMode.Windowed
-								#: DisplayServer.WindowMode.ExclusiveFullscreen);
-	pass
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN else DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
 
 
 func log_monitoring() -> void:
-	#_monitoringLogCounter++;
+	monitoring_log_counter += 1
 	
-	#double totalSeconds = _monitoringLogCounter * MONITORING_LOG_INTERVAL;
-	#int seconds = Mathf.FloorToInt(totalSeconds % 60);
-	#int minutes = Mathf.FloorToInt(totalSeconds / 60);
+	var total_seconds: float = monitoring_log_counter * MONITORING_LOG_INTERVAL
+	var seconds: int = floori(fmod(total_seconds, 60.0))
+	var minutes: int = floori(total_seconds / 60.0)
 	
-	#string log = $"Monitoring log #{_monitoringLogCounter} ({minutes}m{seconds:d2}s): ";
+	var log_text: String = 'Monitoring log #%s (%sm%ss)' % [monitoring_log_counter, minutes, seconds]
 	
-	#log += $"mem:{Helpers.FormatByteSize(OS.GetStaticMemoryUsage())} | ";
-	#log += $"video_mem:{Helpers.FormatByteSize((ulong)Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed))} | ";
-	#log += $"obj:{Performance.GetMonitor(Performance.Monitor.ObjectCount)} | ";
-	#log += $"obj_nodes:{Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)} | ";
-	#log += $"orphans:{Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount)}";
-	#
-	#GD.Print(log);
-	pass
+	log_text += 'mem:%s |' % [Helpers.format_byte_size(OS.get_static_memory_usage())]
+	log_text += 'video_mem:%s |' % [Helpers.format_byte_size(int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)))]
+	log_text += 'obj:%s |' % [Helpers.format_byte_size(int(Performance.get_monitor(Performance.OBJECT_COUNT)))]
+	log_text += 'obj_nodes:%s |' % [Helpers.format_byte_size(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))]
+	log_text += 'orphans:%s |' % [Helpers.format_byte_size(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)))]
+	
+	print(log_text)
 
 
 func _process(_delta: float) -> void:
-	#foreach (Command command in _commands)
-	#{
-		#if (!DebugMode && command.Key != DEBUG_TOGGLE_KEY)
-			#continue;
-		#
-		#bool keyPressed = Input.IsKeyPressed(command.Key);
-		#_keysJustPressed.TryAdd(command.Key, false);
-#
-		#if (keyPressed && !_keysJustPressed[command.Key])
-		#{
-			#_keysJustPressed[command.Key] = true;
-			#
-			#if (command.AreSecondaryKeysPressed())
-				#command.Action?.Invoke();
-		#}
-		#else if (!keyPressed && _keysJustPressed[command.Key])
-		#{
-			#_keysJustPressed[command.Key] = false;
-		#}
-	#}
-#
-	#_monitoringLogTimer += delta;
-	#if (_monitoringLogTimer > MONITORING_LOG_INTERVAL)
-	#{
-		#LogMonitoring();
-		#_monitoringLogTimer = 0f;
-	#}
-	pass
+	for command in commands:
+		if !debug_mode && command.key != DEBUG_TOGGLE_KEY:
+			continue;
+		
+		var key_pressed: bool = Input.is_key_pressed(command.key)
+		
+		if !keys_just_pressed.has(command.key):
+			keys_just_pressed[command.key] = false
+		
+		if key_pressed && !keys_just_pressed[command.key]:
+			keys_just_pressed[command.key] = true
+			
+			if command.are_secondary_keys_pressed():
+				command.action.call()
+		elif !key_pressed && keys_just_pressed[command.key]:
+			keys_just_pressed[command.key] = false
+	
+	monitoring_log_timer += _delta
+	if monitoring_log_timer > MONITORING_LOG_INTERVAL:
+		log_monitoring()
+		monitoring_log_timer = 0

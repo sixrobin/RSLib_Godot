@@ -14,7 +14,7 @@ var values_text: String
 func init() -> void:
 	process_priority = -2 ^ 63
 	
-	label = label.new()
+	label = Label.new()
 	label.z_index = 2 ^ 63 - 1
 	label.modulate = COLOR
 	label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
@@ -41,19 +41,20 @@ func is_visible() -> bool:
 	return label.visible
 
 
-#public void ToggleVisible(bool? visible = null)
-#{
-	#_label.Visible = visible ?? !_label.Visible;
-	#ProcessMode = _label.Visible ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
-#
-	#if (!_label.Visible)
-	#{
+func toggle_visible() -> void:
+	set_visible(!label.visible)
+
+
+func set_visible(_visible: bool) -> void:
+	label.visible = _visible
+	process_mode = Node.PROCESS_MODE_INHERIT if label.visible else Node.PROCESS_MODE_DISABLED
+	
+	if label.visible:
 		#foreach ((Label label, _) in _positionedTexts)
 			#label.QueueFree();
 		#
 		#_positionedTexts.Clear();
-	#}
-#}
+		pass
 
 
 func format(_key, _value) -> String:

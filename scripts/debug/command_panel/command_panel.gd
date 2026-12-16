@@ -20,7 +20,7 @@ var is_hovered: bool
 func init() -> void:
 	create_panel()
 	
-	canvas_layer.Visible = false
+	canvas_layer.visible = false
 ##if !TOOLS
 	#ProcessMode = ProcessModeEnum.Disabled;
 ##endif
@@ -192,8 +192,8 @@ func add_button(_category: String, _text: String, _key: int = -1) -> BaseButton:
 
 
 func _unhandled_key_input(_input_event: InputEvent) -> void:
-	#if (!Debugger.Instance.DebugMode)
-		#return;
+	if !Debugger.instance.debug_mode:
+		return
 	
 	if _input_event is not InputEventKey or !_input_event.is_pressed():
 		return
